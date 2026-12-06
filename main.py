@@ -1,28 +1,24 @@
-#!/usr/bin/env python3
-"""Write the prepared 5 December 2026 news image to the output directory."""
+"""Copy the prepared front-page image to the make.fun output folder."""
 
 import os
+import shutil
 from pathlib import Path
 
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-MAX_BYTES = 1024 * 1024
+
+def output_path() -> Path:
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "entry.png"
 
 
-def output_directory():
-    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if configured:
-        return Path(configured)
-    return Path("/output") if Path("/output").exists() else Path("out")
-
-
-def main():
+def main() -> None:
     source = Path(__file__).resolve().parent / "entry.png"
-    data = source.read_bytes()
-    if not data.startswith(PNG_SIGNATURE) or len(data) > MAX_BYTES:
-        raise ValueError("entry.png is not a valid in-limit PNG")
-    output_dir = output_directory()
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.png").write_bytes(data)
+    if not source.is_file():
+        raise SystemExit("entry.png is missing beside main.py")
+    target = output_path()
+    shutil.copyfile(source, target)
+    if target.stat().st_size == 0:
+        raise SystemExit("copied entry.png is empty")
 
 
 if __name__ == "__main__":
